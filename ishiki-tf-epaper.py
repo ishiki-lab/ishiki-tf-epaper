@@ -28,6 +28,26 @@ from tinkerforge.bricklet_sound_pressure_level import BrickletSoundPressureLevel
 from tinkerforge.bricklet_motion_detector_v2 import BrickletMotionDetectorV2
 from tinkerforge.bricklet_humidity_v2 import BrickletHumidityV2
 
+# Optional multi-sensor and newer Tinkerforge bricklet imports
+def _optional_import(module_name, class_name):
+    try:
+        module = __import__(module_name, fromlist=[class_name])
+        return getattr(module, class_name)
+    except ImportError:
+        return None
+
+BrickletAirQuality = _optional_import("tinkerforge.bricklet_air_quality", "BrickletAirQuality")
+BrickletAmbientLightV3 = _optional_import("tinkerforge.bricklet_ambient_light_v3", "BrickletAmbientLightV3")
+BrickletBarometer = _optional_import("tinkerforge.bricklet_barometer", "BrickletBarometer")
+BrickletBarometerV2 = _optional_import("tinkerforge.bricklet_barometer_v2", "BrickletBarometerV2")
+BrickletCO2V2 = _optional_import("tinkerforge.bricklet_co2_v2", "BrickletCO2V2")
+BrickletParticulateMatter = _optional_import("tinkerforge.bricklet_particulate_matter", "BrickletParticulateMatter")
+BrickletTemperatureIR = _optional_import("tinkerforge.bricklet_temperature_ir", "BrickletTemperatureIR")
+BrickletTemperatureIRV2 = _optional_import("tinkerforge.bricklet_temperature_ir_v2", "BrickletTemperatureIRV2")
+BrickletTemperatureV2 = _optional_import("tinkerforge.bricklet_temperature_v2", "BrickletTemperatureV2")
+BrickletVoltageCurrent = _optional_import("tinkerforge.bricklet_voltage_current", "BrickletVoltageCurrent")
+BrickletVoltageCurrentV2 = _optional_import("tinkerforge.bricklet_voltage_current_v2", "BrickletVoltageCurrentV2")
+
 from time import sleep, tzname, daylight, gmtime, strftime, localtime
 from os.path import join, splitext
 from os import listdir
@@ -84,79 +104,447 @@ if tfConnect:
 imgPath = 'img'
 
 deviceIdentifiersDict = {
+    27: {
+        "name": "Humidity",
+        "type": "Humidity Bricklet",
+        "device_type": "sensor",
+        "class": BrickletHumidity,
+        "metrics": [
+            {
+                "name": "Humidity",
+                "quantity": "humidity",
+                "unit": "%RH",
+                "brick_tag": "Humidity",
+                "value_func": "get_humidity",
+                "correction": lambda v: 0.1 * v,
+                "callback_func": "CALLBACK_HUMIDITY",
+            },
+        ],
+    },
     216: {
         "name": "Temperature",
         "type": "Temperature Bricklet",
         "device_type": "sensor",
         "class": BrickletTemperature,
-        "unit": " ºC",
-        "brick_tag": "Temperature_Sensor",
-        "value_func": "get_temperature",
-        "correction": "0.01*%s",
-        "callback_func": "CALLBACK_TEMPERATURE",
-        "variance": 1,
+        "metrics": [
+            {
+                "name": "Temperature",
+                "quantity": "temperature",
+                "unit": "ºC",
+                "brick_tag": "Temperature_Sensor",
+                "value_func": "get_temperature",
+                "correction": lambda v: 0.01 * v,
+                "callback_func": "CALLBACK_TEMPERATURE",
+                "variance": 1,
+            },
+        ],
+    },
+    217: {
+        "name": "Temperature IR",
+        "type": "Temperature IR Bricklet",
+        "device_type": "sensor",
+        "class": BrickletTemperatureIR,
+        "metrics": [
+            {
+                "name": "Ambient Temp",
+                "quantity": "ambient_temperature",
+                "unit": "ºC",
+                "brick_tag": "Ambient_Temperature_Sensor",
+                "value_func": "get_ambient_temperature",
+                "correction": lambda v: 0.1 * v,
+                "callback_func": "CALLBACK_AMBIENT_TEMPERATURE",
+            },
+            {
+                "name": "Object Temp",
+                "quantity": "object_temperature",
+                "unit": "ºC",
+                "brick_tag": "Object_Temperature_Sensor",
+                "value_func": "get_object_temperature",
+                "correction": lambda v: 0.1 * v,
+                "callback_func": "CALLBACK_OBJECT_TEMPERATURE",
+            },
+        ],
+    },
+    221: {
+        "name": "Barometer",
+        "type": "Barometer Bricklet",
+        "device_type": "sensor",
+        "class": BrickletBarometer,
+        "metrics": [
+            {
+                "name": "Air Pressure",
+                "quantity": "air_pressure",
+                "unit": "hPa",
+                "brick_tag": "Air_Pressure_Sensor",
+                "value_func": "get_air_pressure",
+                "correction": lambda v: 0.001 * v,
+                "callback_func": "CALLBACK_AIR_PRESSURE",
+            },
+            {
+                "name": "Altitude",
+                "quantity": "altitude",
+                "unit": "m",
+                "brick_tag": "Altitude_Sensor",
+                "value_func": "get_altitude",
+                "correction": lambda v: 0.01 * v,
+                "callback_func": "CALLBACK_ALTITUDE",
+            },
+            {
+                "name": "Temperature",
+                "quantity": "temperature",
+                "unit": "ºC",
+                "brick_tag": "Temperature_Sensor",
+                "value_func": "get_chip_temperature",
+                "correction": lambda v: 0.01 * v,
+            },
+        ],
+    },
+    227: {
+        "name": "Voltage/Current",
+        "type": "Voltage/Current Bricklet",
+        "device_type": "sensor",
+        "class": BrickletVoltageCurrent,
+        "metrics": [
+            {
+                "name": "Voltage",
+                "quantity": "voltage",
+                "unit": "V",
+                "brick_tag": "Voltage_Sensor",
+                "value_func": "get_voltage",
+                "correction": lambda v: 0.001 * v,
+                "callback_func": "CALLBACK_VOLTAGE",
+            },
+            {
+                "name": "Current",
+                "quantity": "current",
+                "unit": "A",
+                "brick_tag": "Current_Sensor",
+                "value_func": "get_current",
+                "correction": lambda v: 0.001 * v,
+                "callback_func": "CALLBACK_CURRENT",
+            },
+            {
+                "name": "Power",
+                "quantity": "power",
+                "unit": "W",
+                "brick_tag": "Power_Sensor",
+                "value_func": "get_power",
+                "correction": lambda v: 0.001 * v,
+                "callback_func": "CALLBACK_POWER",
+            },
+        ],
     },
     238: {
         "name": "Sound Intensity",
         "type": "Sound Intensity Bricklet",
         "device_type": "sensor",
         "class": BrickletSoundIntensity,
-        "quantity": "sound_level",
-        "unit": "dB",
-        "brick_tag": "Noise_Sensor",
-        "value_func": "get_intensity",
-        "callback_func": "CALLBACK_INTENSITY",
-        "correction": "20*math.log10(%s/1)",
-        "publish_limit": 30,
-        "variance": 400,
+        "metrics": [
+            {
+                "name": "Sound Intensity",
+                "quantity": "sound_level",
+                "unit": "dB",
+                "brick_tag": "Noise_Sensor",
+                "value_func": "get_intensity",
+                "correction": lambda v: 20 * math.log10(max(v, 1)),
+                "callback_func": "CALLBACK_INTENSITY",
+                "publish_limit": 30,
+                "variance": 400,
+            },
+        ],
     },
     259: {
         "name": "Ambient Light",
         "type": "Ambient Light Bricklet 2.0",
-        "device_type": "sensor", 
+        "device_type": "sensor",
         "class": BrickletAmbientLightV2,
-        "quantity": "illuminance",
-        "unit": "lux",
-        "brick_tag": "LightingSystem_Illuminance_Sensor",
-        "value_func": "get_illuminance",
-        "correction": "0.01*%s",
-        "callback_func": "CALLBACK_ILLUMINANCE",
+        "metrics": [
+            {
+                "name": "Ambient Light",
+                "quantity": "illuminance",
+                "unit": "lux",
+                "brick_tag": "LightingSystem_Illuminance_Sensor",
+                "value_func": "get_illuminance",
+                "correction": lambda v: 0.01 * v,
+                "callback_func": "CALLBACK_ILLUMINANCE",
+            },
+        ],
     },
     283: {
         "name": "Humidity",
         "type": "Humidity Bricklet 2.0",
         "device_type": "sensor",
         "class": BrickletHumidityV2,
-        "quantity": "humidity",
-        "unit": "RH (%)",
-        "brick_tag": "Humidity",
-        "value_func": "get_humidity",
-        "correction": "%s/100",
-        "callback_func": "CALLBACK_HUMIDITY",
+        "metrics": [
+            {
+                "name": "Humidity",
+                "quantity": "humidity",
+                "unit": "RH (%)",
+                "brick_tag": "Humidity",
+                "value_func": "get_humidity",
+                "correction": lambda v: v / 100.0,
+                "callback_func": "CALLBACK_HUMIDITY",
+            },
+            {
+                "name": "Temperature",
+                "quantity": "temperature",
+                "unit": "ºC",
+                "brick_tag": "Temperature_Sensor",
+                "value_func": "get_temperature",
+                "correction": lambda v: 0.01 * v,
+                "callback_func": "CALLBACK_TEMPERATURE",
+            },
+        ],
     },
     290: {
         "name": "Sound Pressure",
         "type": "Sound Pressure Level Bricklet",
         "device_type": "sensor",
         "class": BrickletSoundPressureLevel,
-        "quantity": "decibel",
-        "unit": "dB (A)",
-        "brick_tag": "",
-        "value_func": "get_decibel",
-        "correction": "0.1*%s",
-        "callback_func": "CALLBACK_DECIBEL",
+        "metrics": [
+            {
+                "name": "Sound Pressure",
+                "quantity": "decibel",
+                "unit": "dB (A)",
+                "brick_tag": "",
+                "value_func": "get_decibel",
+                "correction": lambda v: 0.1 * v,
+                "callback_func": "CALLBACK_DECIBEL",
+            },
+        ],
+    },
+    291: {
+        "name": "Temperature IR 2.0",
+        "type": "Temperature IR Bricklet 2.0",
+        "device_type": "sensor",
+        "class": BrickletTemperatureIRV2,
+        "metrics": [
+            {
+                "name": "Ambient Temp",
+                "quantity": "ambient_temperature",
+                "unit": "ºC",
+                "brick_tag": "Ambient_Temperature_Sensor",
+                "value_func": "get_ambient_temperature",
+                "correction": lambda v: 0.1 * v,
+                "callback_func": "CALLBACK_AMBIENT_TEMPERATURE",
+            },
+            {
+                "name": "Object Temp",
+                "quantity": "object_temperature",
+                "unit": "ºC",
+                "brick_tag": "Object_Temperature_Sensor",
+                "value_func": "get_object_temperature",
+                "correction": lambda v: 0.1 * v,
+                "callback_func": "CALLBACK_OBJECT_TEMPERATURE",
+            },
+        ],
     },
     292: {
         "name": "Motion Detection",
         "type": "Motion Detector Bricklet 2.0",
         "device_type": "sensor",
         "class": BrickletMotionDetectorV2,
-        "quantity": "motion",
-        "unit": "",
-        "brick_tag": "",
-        "value_func": "get_motion_detected",
-        "correction": "%s",
-        "callback_func": "CALLBACK_MOTION_DETECTED",
+        "metrics": [
+            {
+                "name": "Motion Detection",
+                "quantity": "motion",
+                "unit": "",
+                "brick_tag": "",
+                "value_func": "get_motion_detected",
+                "correction": lambda v: v,
+                "callback_func": "CALLBACK_MOTION_DETECTED",
+            },
+        ],
+    },
+    297: {
+        "name": "Air Quality",
+        "type": "Air Quality Bricklet",
+        "device_type": "sensor",
+        "class": BrickletAirQuality,
+        "metrics": [
+            {
+                "name": "IAQ Index",
+                "quantity": "iaq_index",
+                "unit": "IAQ",
+                "brick_tag": "IAQ_Sensor",
+                "value_func": "get_all_values",
+                "value_index": 0,
+                "correction": lambda v: v,
+                "callback_func": "CALLBACK_ALL_VALUES",
+            },
+            {
+                "name": "Temperature",
+                "quantity": "temperature",
+                "unit": "ºC",
+                "brick_tag": "Temperature_Sensor",
+                "value_func": "get_all_values",
+                "value_index": 2,
+                "correction": lambda v: 0.01 * v,
+                "callback_func": "CALLBACK_ALL_VALUES",
+            },
+            {
+                "name": "Humidity",
+                "quantity": "humidity",
+                "unit": "RH (%)",
+                "brick_tag": "Humidity",
+                "value_func": "get_all_values",
+                "value_index": 3,
+                "correction": lambda v: 0.01 * v,
+                "callback_func": "CALLBACK_ALL_VALUES",
+            },
+            {
+                "name": "Air Pressure",
+                "quantity": "air_pressure",
+                "unit": "hPa",
+                "brick_tag": "Air_Pressure_Sensor",
+                "value_func": "get_all_values",
+                "value_index": 4,
+                "correction": lambda v: 0.01 * v,
+                "callback_func": "CALLBACK_ALL_VALUES",
+            },
+        ],
+    },
+    2105: {
+        "name": "Voltage/Current 2.0",
+        "type": "Voltage/Current Bricklet 2.0",
+        "device_type": "sensor",
+        "class": BrickletVoltageCurrentV2,
+        "metrics": [
+            {
+                "name": "Voltage",
+                "quantity": "voltage",
+                "unit": "V",
+                "brick_tag": "Voltage_Sensor",
+                "value_func": "get_voltage",
+                "correction": lambda v: 0.001 * v,
+                "callback_func": "CALLBACK_VOLTAGE",
+            },
+            {
+                "name": "Current",
+                "quantity": "current",
+                "unit": "A",
+                "brick_tag": "Current_Sensor",
+                "value_func": "get_current",
+                "correction": lambda v: 0.001 * v,
+                "callback_func": "CALLBACK_CURRENT",
+            },
+            {
+                "name": "Power",
+                "quantity": "power",
+                "unit": "W",
+                "brick_tag": "Power_Sensor",
+                "value_func": "get_power",
+                "correction": lambda v: 0.001 * v,
+                "callback_func": "CALLBACK_POWER",
+            },
+        ],
+    },
+    2110: {
+        "name": "Particulate Matter",
+        "type": "Particulate Matter Bricklet",
+        "device_type": "sensor",
+        "class": BrickletParticulateMatter,
+        "metrics": [
+            {
+                "name": "PM1.0",
+                "quantity": "pm10",
+                "unit": "µg/m³",
+                "brick_tag": "PM10_Sensor",
+                "value_func": "get_pm_concentration",
+                "value_index": 0,
+                "correction": lambda v: v,
+                "callback_func": "CALLBACK_PM_CONCENTRATION",
+            },
+            {
+                "name": "PM2.5",
+                "quantity": "pm25",
+                "unit": "µg/m³",
+                "brick_tag": "PM25_Sensor",
+                "value_func": "get_pm_concentration",
+                "value_index": 1,
+                "correction": lambda v: v,
+                "callback_func": "CALLBACK_PM_CONCENTRATION",
+            },
+            {
+                "name": "PM10",
+                "quantity": "pm100",
+                "unit": "µg/m³",
+                "brick_tag": "PM100_Sensor",
+                "value_func": "get_pm_concentration",
+                "value_index": 2,
+                "correction": lambda v: v,
+                "callback_func": "CALLBACK_PM_CONCENTRATION",
+            },
+        ],
+    },
+    2113: {
+        "name": "Temperature 2.0",
+        "type": "Temperature Bricklet 2.0",
+        "device_type": "sensor",
+        "class": BrickletTemperatureV2,
+        "metrics": [
+            {
+                "name": "Temperature",
+                "quantity": "temperature",
+                "unit": "ºC",
+                "brick_tag": "Temperature_Sensor",
+                "value_func": "get_temperature",
+                "correction": lambda v: 0.01 * v,
+                "callback_func": "CALLBACK_TEMPERATURE",
+            },
+        ],
+    },
+    2117: {
+        "name": "Barometer 2.0",
+        "type": "Barometer Bricklet 2.0",
+        "device_type": "sensor",
+        "class": BrickletBarometerV2,
+        "metrics": [
+            {
+                "name": "Air Pressure",
+                "quantity": "air_pressure",
+                "unit": "hPa",
+                "brick_tag": "Air_Pressure_Sensor",
+                "value_func": "get_air_pressure",
+                "correction": lambda v: 0.001 * v,
+                "callback_func": "CALLBACK_AIR_PRESSURE",
+            },
+            {
+                "name": "Altitude",
+                "quantity": "altitude",
+                "unit": "m",
+                "brick_tag": "Altitude_Sensor",
+                "value_func": "get_altitude",
+                "correction": lambda v: 0.001 * v,
+                "callback_func": "CALLBACK_ALTITUDE",
+            },
+            {
+                "name": "Temperature",
+                "quantity": "temperature",
+                "unit": "ºC",
+                "brick_tag": "Temperature_Sensor",
+                "value_func": "get_temperature",
+                "correction": lambda v: 0.01 * v,
+                "callback_func": "CALLBACK_TEMPERATURE",
+            },
+        ],
+    },
+    2131: {
+        "name": "Ambient Light 3.0",
+        "type": "Ambient Light Bricklet 3.0",
+        "device_type": "sensor",
+        "class": BrickletAmbientLightV3,
+        "metrics": [
+            {
+                "name": "Ambient Light",
+                "quantity": "illuminance",
+                "unit": "lux",
+                "brick_tag": "LightingSystem_Illuminance_Sensor",
+                "value_func": "get_illuminance",
+                "correction": lambda v: 0.01 * v,
+                "callback_func": "CALLBACK_ILLUMINANCE",
+            },
+        ],
     },
     2146: {
         "name": "E-Paper 296x128",
@@ -170,6 +558,49 @@ deviceIdentifiersDict = {
         "correction": "%s",
         "callback_func": "CALLBACK_DRAW_STATUS",
     },
+    2147: {
+        "name": "CO2 2.0",
+        "type": "CO2 Bricklet 2.0",
+        "device_type": "sensor",
+        "class": BrickletCO2V2,
+        "metrics": [
+            {
+                "name": "CO2",
+                "quantity": "co2_concentration",
+                "unit": "ppm",
+                "brick_tag": "CO2_Sensor",
+                "value_func": "get_all_values",
+                "value_index": 0,
+                "correction": lambda v: v,
+                "callback_func": "CALLBACK_ALL_VALUES",
+            },
+            {
+                "name": "Temperature",
+                "quantity": "temperature",
+                "unit": "ºC",
+                "brick_tag": "Temperature_Sensor",
+                "value_func": "get_all_values",
+                "value_index": 1,
+                "correction": lambda v: 0.01 * v,
+                "callback_func": "CALLBACK_ALL_VALUES",
+            },
+            {
+                "name": "Humidity",
+                "quantity": "humidity",
+                "unit": "RH (%)",
+                "brick_tag": "Humidity",
+                "value_func": "get_all_values",
+                "value_index": 2,
+                "correction": lambda v: 0.01 * v,
+                "callback_func": "CALLBACK_ALL_VALUES",
+            },
+        ],
+    },
+}
+
+# Keep only devices whose Tinkerforge Python class is available in the installed SDK
+deviceIdentifiersDict = {
+    dev_id: cfg for dev_id, cfg in deviceIdentifiersDict.items() if cfg.get("class") is not None
 }
 
 deviceIdentifiersList = [
@@ -301,6 +732,36 @@ def getIdentifier(ID):
             deviceType = deviceIdentifiersDict[t]["type"]
     return(deviceType)
 
+def get_device_metrics(device_config):
+    """Return the list of metric definitions for a sensor bricklet config."""
+    if "metrics" in device_config:
+        return device_config["metrics"]
+    return [device_config]
+
+
+def read_sensor_metrics(bricklet, device_config):
+    """Read and convert all metrics exposed by a Tinkerforge sensor bricklet."""
+    metrics = get_device_metrics(device_config)
+    raw_cache = {}
+    readings = []
+    for metric in metrics:
+        func_name = metric["value_func"]
+        if func_name not in raw_cache:
+            raw_cache[func_name] = getattr(bricklet, func_name)()
+        raw = raw_cache[func_name]
+        if "value_index" in metric:
+            raw = raw[metric["value_index"]]
+        correction = metric.get("correction")
+        if callable(correction):
+            value = correction(raw)
+        elif isinstance(correction, str):
+            value = eval(correction % raw)
+        else:
+            value = raw
+        readings.append((metric, value))
+    return readings
+
+
 # Tinkerforge sensors enumeration
 def cb_enumerate(uid, connected_uid, position, hardware_version, firmware_version,
                  device_identifier, enumeration_type):
@@ -313,19 +774,26 @@ class tf_App():
 
     def cb_sensors(self):
         # print("Illuminance: "+str(al.get_illuminance()/100))
-        i = 0
-        sensor_text = ""
+        sensor_lines = []
         for sensor in self.sensors:
-            # Turn off status LED
-            sensor.set_status_led_config(sensor.STATUS_LED_CONFIG_OFF)
+            # Turn off status LED (Bricklet 2.0+ uses set_status_led_config; 1.0 uses disable_status_led)
+            if hasattr(sensor, "set_status_led_config"):
+                sensor.set_status_led_config(sensor.STATUS_LED_CONFIG_OFF)
+            elif hasattr(sensor, "disable_status_led"):
+                sensor.disable_status_led()
+
+            device_config = deviceIdentifiersDict[sensor.DEVICE_IDENTIFIER]
             if DEBUG:
-                print("Sensor type: "+str(sensor.DEVICE_IDENTIFIER))
-                quantity = getattr(sensor, deviceIdentifiersDict[sensor.DEVICE_IDENTIFIER]["value_func"])()+1
-                v = eval(deviceIdentifiersDict[sensor.DEVICE_IDENTIFIER]["correction"] % quantity)
-                unit = deviceIdentifiersDict[sensor.DEVICE_IDENTIFIER]["unit"]
-            sensor_text += "%s: %.1f %s\n" % (deviceIdentifiersDict[sensor.DEVICE_IDENTIFIER]["name"], v, unit)
-            if DEBUG:
-                print(quantity, deviceIdentifiersDict[sensor.DEVICE_IDENTIFIER]["correction"] % quantity)
+                print("Sensor type: " + str(sensor.DEVICE_IDENTIFIER))
+
+            for metric, value in read_sensor_metrics(sensor, device_config):
+                unit = metric.get("unit", "")
+                line = ("%s: %.1f %s" % (metric["name"], value, unit)).rstrip()
+                sensor_lines.append(line)
+                if DEBUG:
+                    print(line)
+
+        sensor_text = "\n".join(sensor_lines)
 
         # Get timestamp
         ts = time.time()
@@ -365,12 +833,13 @@ class tf_App():
                 for i in range(len(addresses)):
                     if DEBUG:
                         print(addresses[i])
-                    address = '%s - %s' % (addresses[i][0], addresses[i][2])
+                    address = "%s - %s - %s" % (addresses[i][0], addresses[i][1], addresses[i][2])
                     draw.multiline_text((int(HEIGHT*LOGO_SCALING+PIXEL_SPACING), PIXEL_SPACING/2+row*(PIXEL_SPACING+12)), address, fill=(0x00, 0x99, 0x99), font=font_small)
                     row += 1
 
-                # Write sensors values
-                draw.multiline_text((PIXEL_SPACING, int(HEIGHT*LOGO_SCALING)), sensor_text, fill=(255, 255, 255), font=font_large)
+                # Write sensors values (use smaller font when many metrics are displayed)
+                sensor_font = font_small if len(sensor_lines) > 4 else font_large
+                draw.multiline_text((PIXEL_SPACING, int(HEIGHT*LOGO_SCALING)), sensor_text, fill=(255, 255, 255), font=sensor_font)
 
                 # Get black/white pixels from image and write them to the Bricklet buffer
                 pixels_bw  = bool_list_from_pil_image(image, WIDTH, HEIGHT, (0x00, 0x00, 0x00))
@@ -401,7 +870,6 @@ class tf_App():
                 #    if VERBOSE:
                 #        print(json_body)
                 #    self.influx_client.write_points(json_body)
-            i += 1
 
     def build(self):
         self.title = 'Tinkerforge Sensors'
@@ -446,23 +914,18 @@ class tf_App():
         #        print(e)
 
         for tf in tfIDs:
-            # try:
-            if True:
-                # print(len(tf[0]))
-                if len(tf[0])<=4:
-                    print(tf)
-                    if tf[1] in deviceIDs:
-                        bricklet = deviceIdentifiersDict[tf[1]]["class"](tf[0],self.ipcon)
-                        if deviceIdentifiersDict[tf[1]]["device_type"]== "sensor":
-                            self.sensors.append(bricklet)
-                        elif deviceIdentifiersDict[tf[1]]["device_type"]== "display":
-                            self.displays.append(bricklet)
-                        quantity = getattr(bricklet, deviceIdentifiersDict[tf[1]]["value_func"])()+1
-                        v = eval(deviceIdentifiersDict[tf[1]]["correction"] % quantity)
-                        unit = deviceIdentifiersDict[tf[1]]["unit"]
+            if len(tf[0]) <= 4:
+                print(tf)
+                if tf[1] in deviceIdentifiersDict:
+                    device_config = deviceIdentifiersDict[tf[1]]
+                    bricklet = device_config["class"](tf[0], self.ipcon)
+                    if device_config["device_type"] == "sensor":
+                        self.sensors.append(bricklet)
                         if DEBUG:
-                            print(quantity, deviceIdentifiersDict[tf[1]]["correction"] % quantity)
-                            print(tf[0],getIdentifier(tf), deviceIdentifiersDict[tf[1]], v, unit)
+                            for metric, value in read_sensor_metrics(bricklet, device_config):
+                                print(tf[0], getIdentifier(tf), metric["name"], value, metric.get("unit", ""))
+                    elif device_config["device_type"] == "display":
+                        self.displays.append(bricklet)
 
         print("Sensors:", self.sensors)
         print("Displays:", self.displays)

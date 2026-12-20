@@ -1,0 +1,19 @@
+version: '2'
+
+services:
+  brickd:
+    container_name: brickd
+    image: "ishikilab/ishiki-brickd:0.0.1"
+    privileged: true
+    network_mode: host
+    restart: always
+    ports:
+      - 4223:4223
+  tfepaper:
+    container_name: tfepaper
+    image: "ishikilab/ishiki-tf-epaper:0.0.1"
+    network_mode: host
+    restart: always
+    privileged: true
+    depends_on:
+      - "brickd"
