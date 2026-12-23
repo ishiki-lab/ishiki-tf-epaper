@@ -43,6 +43,7 @@ BrickletAmbientLightV3 = _optional_import("tinkerforge.bricklet_ambient_light_v3
 BrickletBarometer = _optional_import("tinkerforge.bricklet_barometer", "BrickletBarometer")
 BrickletBarometerV2 = _optional_import("tinkerforge.bricklet_barometer_v2", "BrickletBarometerV2")
 BrickletCO2V2 = _optional_import("tinkerforge.bricklet_co2_v2", "BrickletCO2V2")
+BrickHATZero = _optional_import("tinkerforge.brick_hat_zero", "BrickHATZero")
 BrickletParticulateMatter = _optional_import("tinkerforge.bricklet_particulate_matter", "BrickletParticulateMatter")
 BrickletTemperatureIR = _optional_import("tinkerforge.bricklet_temperature_ir", "BrickletTemperatureIR")
 BrickletTemperatureIRV2 = _optional_import("tinkerforge.bricklet_temperature_ir_v2", "BrickletTemperatureIRV2")
@@ -106,6 +107,22 @@ if tfConnect:
 imgPath = 'img'
 
 deviceIdentifiersDict = {
+    112: {
+        "name": "HAT Zero Brick",
+        "type": "HAT Zero Brick",
+        "device_type": "sensor",
+        "class": BrickHATZero,
+        "metrics": [
+            {
+                "name": "USB Voltage",
+                "quantity": "voltage",
+                "unit": "V",
+                "brick_tag": "Voltage_Sensor",
+                "value_func": "get_usb_voltage",
+                "correction": lambda v: 0.001 * v,
+            },
+        ],
+    },
     27: {
         "name": "Humidity",
         "type": "Humidity Bricklet",
