@@ -1,0 +1,19 @@
+services:
+  brickd:
+    container_name: brickd
+    image: docker.io/ishikilab/ishiki-brickd:0.0.1
+    privileged: true
+    network_mode: host
+    restart: always
+
+  tfepaper:
+    container_name: tfepaper
+    image: docker.io/ishikilab/ishiki-tf-epaper:0.0.1
+    build:
+      context: .
+      dockerfile: Containerfile
+    network_mode: host
+    restart: always
+    privileged: true
+    depends_on:
+      - brickd

@@ -790,8 +790,6 @@ class tf_App():
                 unit = metric.get("unit", "")
                 line = ("%s: %.1f %s" % (metric["name"], value, unit)).rstrip()
                 sensor_lines.append(line)
-                if DEBUG:
-                    print(line)
 
         sensor_text = "\n".join(sensor_lines)
 
@@ -800,7 +798,9 @@ class tf_App():
         #print(time.time(), prev_time)
         #datestr = datetime.datetime.fromtimestamp(ts).strftime('%Y-%m-%d %H:%M')
         datestr = strftime("%Y-%m-%d %H:%M %Z", localtime())
-        print(datestr)
+        print(f"[{datestr}] Sensor readings:", flush=True)
+        for line in sensor_lines:
+            print(f"  {line}", flush=True)
 
         hostname = gethostname()
 
