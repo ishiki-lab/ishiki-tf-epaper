@@ -892,8 +892,8 @@ class tf_App():
         if DEBUG:
             print("Enumerated devices:", tfIDs)
 
-        known_sensor_uids = {s.uid for s in self.sensors if hasattr(s, "uid")}
-        known_display_uids = {d.uid for d in self.displays if hasattr(d, "uid")}
+        known_sensor_uids = {s.uid_str for s in self.sensors if hasattr(s, "uid_str")}
+        known_display_uids = {d.uid_str for d in self.displays if hasattr(d, "uid_str")}
 
         for tf in tfIDs:
             if len(tf[0]) <= 4:
@@ -902,7 +902,7 @@ class tf_App():
                     device_config = deviceIdentifiersDict[tf[1]]
                     if device_config["device_type"] == "sensor" and tf[0] not in known_sensor_uids:
                         bricklet = device_config["class"](tf[0], self.ipcon)
-                        bricklet.uid = tf[0]
+                        bricklet.uid_str = tf[0]
                         self.sensors.append(bricklet)
                         known_sensor_uids.add(tf[0])
                         if DEBUG:
@@ -910,7 +910,7 @@ class tf_App():
                                 print(tf[0], getIdentifier(tf), metric["name"], value, metric.get("unit", ""))
                     elif device_config["device_type"] == "display" and tf[0] not in known_display_uids:
                         bricklet = device_config["class"](tf[0], self.ipcon)
-                        bricklet.uid = tf[0]
+                        bricklet.uid_str = tf[0]
                         self.displays.append(bricklet)
                         known_display_uids.add(tf[0])
 
