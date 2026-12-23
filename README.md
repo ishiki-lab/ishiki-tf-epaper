@@ -68,3 +68,15 @@ podman-compose -f podman-compose.yaml down
 chmod +x run.sh
 ./run.sh
 ```
+
+### Raspberry Pi HAT Zero Brick Notes
+
+The Tinkerforge **HAT Zero Brick** communicates over SPI and GPIO rather than USB:
+
+1. **Enable SPI on the Raspberry Pi** (`sudo raspi-config` → *Interface Options* → *SPI*, or add `dtparam=spi=on` to `/boot/firmware/config.txt` and reboot) and verify `/dev/spidev0.0` exists.
+2. **Run Podman with hardware access**: Rootless Podman may not have permission to open `/dev/spidev0.0` and `/dev/gpiochip*`. Run with `sudo ./run-podman.sh` (or ensure your user is in the `spi` and `gpio` groups).
+3. **Check `brickd` detection**:
+   ```bash
+   sudo podman logs brickd
+   ```
+   If `brickd` is already installed and running natively on the host (`systemctl status brickd`), stop the containerized `brickd` (or disable the host `brickd`) so only one instance binds port `4223` and the SPI device.

@@ -1,8 +1,10 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-HOST = "127.0.0.1"
-PORT = 4223
+import os
+
+HOST = os.environ.get("TF_HOST", "127.0.0.1")
+PORT = int(os.environ.get("TF_PORT", "4223"))
 WIDTH = 296 # pixel width
 HEIGHT = 128 # pixel height
 INTERVAL = 60 # update interval in seconds
@@ -765,7 +767,11 @@ def read_sensor_metrics(bricklet, device_config):
 # Tinkerforge sensors enumeration
 def cb_enumerate(uid, connected_uid, position, hardware_version, firmware_version,
                  device_identifier, enumeration_type):
-    tfIDs.append([uid, device_identifier])
+    if enumeration_type == IPConnection.ENUMERATION_TYPE_DISCONNECTED:
+        return
+    entry = [uid, device_identifier]
+    if entry not in tfIDs:
+        tfIDs.append(entry)
 
 class tf_App():
 
@@ -773,7 +779,10 @@ class tf_App():
     #     print("Illuminance: " + str(illuminance/100.0) + " Lux")
 
     def cb_sensors(self):
-        # print("Illuminance: "+str(al.get_illuminance()/100))
+        # Retry enumeration if no devices were discovered yet (e.g. brickd still starting)
+        if tfConnect and not self.sensors and not self.displays:
+            self.discover_devices()
+
         sensor_lines = []
         for sensor in self.sensors:
             # Turn off status LED (Bricklet 2.0+ uses set_status_led_config; 1.0 uses disable_status_led)
@@ -799,6 +808,8 @@ class tf_App():
         #datestr = datetime.datetime.fromtimestamp(ts).strftime('%Y-%m-%d %H:%M')
         datestr = strftime("%Y-%m-%d %H:%M %Z", localtime())
         print(f"[{datestr}] Sensor readings:", flush=True)
+        if not sensor_lines:
+            print(f"  (no sensors detected at {HOST}:{PORT})", flush=True)
         for line in sensor_lines:
             print(f"  {line}", flush=True)
 
@@ -871,6 +882,41 @@ class tf_App():
                 #        print(json_body)
                 #    self.influx_client.write_points(json_body)
 
+    def discover_devices(self):
+        """Enumerate connected Tinkerforge bricklets and register sensors/displays."""
+        if tfConnect and self.ipcon is not None:
+            tfIDs.clear()
+            self.ipcon.enumerate()
+            sleep(2)
+
+        if DEBUG:
+            print("Enumerated devices:", tfIDs)
+
+        known_sensor_uids = {s.uid for s in self.sensors if hasattr(s, "uid")}
+        known_display_uids = {d.uid for d in self.displays if hasattr(d, "uid")}
+
+        for tf in tfIDs:
+            if len(tf[0]) <= 4:
+                print(tf)
+                if tf[1] in deviceIdentifiersDict:
+                    device_config = deviceIdentifiersDict[tf[1]]
+                    if device_config["device_type"] == "sensor" and tf[0] not in known_sensor_uids:
+                        bricklet = device_config["class"](tf[0], self.ipcon)
+                        bricklet.uid = tf[0]
+                        self.sensors.append(bricklet)
+                        known_sensor_uids.add(tf[0])
+                        if DEBUG:
+                            for metric, value in read_sensor_metrics(bricklet, device_config):
+                                print(tf[0], getIdentifier(tf), metric["name"], value, metric.get("unit", ""))
+                    elif device_config["device_type"] == "display" and tf[0] not in known_display_uids:
+                        bricklet = device_config["class"](tf[0], self.ipcon)
+                        bricklet.uid = tf[0]
+                        self.displays.append(bricklet)
+                        known_display_uids.add(tf[0])
+
+        print("Sensors:", self.sensors)
+        print("Displays:", self.displays)
+
     def build(self):
         self.title = 'Tinkerforge Sensors'
         self.sensors = []
@@ -887,48 +933,7 @@ class tf_App():
             # Register Enumerate Callback
             self.ipcon.register_callback(IPConnection.CALLBACK_ENUMERATE, cb_enumerate)
 
-            # Trigger Enumerate
-            self.ipcon.enumerate()
-
-            sleep(2)
-
-        if DEBUG:
-            print(tfIDs)
-
-        # Connect to InfluxDB server
-        #if send_to_influx:
-        #    print("Connecting to InfluxDB server %s" % INFLUX_AUTH["host"])
-        #    # self.influx_client = InfluxDBClient(INFLUXserver, INFLUXport, INFLUXdbuser, INFLUXdbuser_password, INFLUXdbname)
-        #    try:
-        #        self.influx_client = InfluxDBClient(
-        #            host=INFLUX_AUTH["host"],
-        #            port=INFLUX_AUTH["port"],
-        #            username=INFLUX_AUTH["user"],
-        #            password=INFLUX_AUTH["pass"],
-        #            database=INFLUX_AUTH["db"],
-        #            ssl=INFLUX_AUTH["ssl"],
-        #            timeout=1,
-        #            retries=5,)
-        #    except Exception as e:
-        #        print("Error connecting to InfluxDB:")
-        #        print(e)
-
-        for tf in tfIDs:
-            if len(tf[0]) <= 4:
-                print(tf)
-                if tf[1] in deviceIdentifiersDict:
-                    device_config = deviceIdentifiersDict[tf[1]]
-                    bricklet = device_config["class"](tf[0], self.ipcon)
-                    if device_config["device_type"] == "sensor":
-                        self.sensors.append(bricklet)
-                        if DEBUG:
-                            for metric, value in read_sensor_metrics(bricklet, device_config):
-                                print(tf[0], getIdentifier(tf), metric["name"], value, metric.get("unit", ""))
-                    elif device_config["device_type"] == "display":
-                        self.displays.append(bricklet)
-
-        print("Sensors:", self.sensors)
-        print("Displays:", self.displays)
+        self.discover_devices()
 
 def main():
     global INTERVAL
