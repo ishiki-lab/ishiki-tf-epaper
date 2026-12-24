@@ -12,9 +12,11 @@ DEBUG = True
 VERBOSE = True
 READING_INTERVAL = 10.0
 LOGO_SCALING = 0.35
-PIXEL_SPACING = 3 # PIXEL_SPACING in pixels
-FONT_LARGE_SIZE = 14
+PIXEL_SPACING = 2 # PIXEL_SPACING in pixels
+FONT_LARGE_SIZE = 15
+FONT_MEDIUM_SIZE = 13
 FONT_SMALL_SIZE = 10
+SENSOR_LINE_SPACING = 2
 
 #send_to_influx = True
 #columns_number = 1
@@ -63,6 +65,7 @@ import socket
 from socket import gethostname
 
 font_large = ImageFont.truetype('font/DejaVuSans.ttf', FONT_LARGE_SIZE)
+font_medium = ImageFont.truetype('font/DejaVuSans.ttf', FONT_MEDIUM_SIZE)
 font_small = ImageFont.truetype('font/DejaVuSans.ttf', FONT_SMALL_SIZE)
 
 # convert PIL image to matching color bool list
@@ -110,18 +113,9 @@ deviceIdentifiersDict = {
     112: {
         "name": "HAT Zero Brick",
         "type": "HAT Zero Brick",
-        "device_type": "sensor",
+        "device_type": "brick",
         "class": BrickHATZero,
-        "metrics": [
-            {
-                "name": "USB Voltage",
-                "quantity": "voltage",
-                "unit": "V",
-                "brick_tag": "Voltage_Sensor",
-                "value_func": "get_usb_voltage",
-                "correction": lambda v: 0.001 * v,
-            },
-        ],
+        "metrics": [],
     },
     27: {
         "name": "Humidity",
@@ -865,9 +859,14 @@ class tf_App():
                     draw.multiline_text((int(HEIGHT*LOGO_SCALING+PIXEL_SPACING), PIXEL_SPACING/2+row*(PIXEL_SPACING+12)), address, fill=(0x00, 0x99, 0x99), font=font_small)
                     row += 1
 
-                # Write sensors values (use smaller font when many metrics are displayed)
-                sensor_font = font_small if len(sensor_lines) > 4 else font_large
-                draw.multiline_text((PIXEL_SPACING, int(HEIGHT*LOGO_SCALING)), sensor_text, fill=(255, 255, 255), font=sensor_font)
+                # Write sensors values (scale font based on number of metric lines)
+                if len(sensor_lines) <= 4:
+                    sensor_font = font_large
+                elif len(sensor_lines) <= 6:
+                    sensor_font = font_medium
+                else:
+                    sensor_font = font_small
+                draw.multiline_text((PIXEL_SPACING, int(HEIGHT*LOGO_SCALING)), sensor_text, fill=(255, 255, 255), font=sensor_font, spacing=SENSOR_LINE_SPACING)
 
                 # Get black/white pixels from image and write them to the Bricklet buffer
                 pixels_bw  = bool_list_from_pil_image(image, WIDTH, HEIGHT, (0x00, 0x00, 0x00))
